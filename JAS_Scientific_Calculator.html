@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090909">
+<title>JAS Scientific Calculator</title>
+<style>
+:root{color-scheme:dark;--red:#ff3048;--bg:#090909;--panel:#151515;--key:#262626;--muted:#929292}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;background:var(--bg);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;display:flex;justify-content:center;align-items:center;padding:12px}
+.app{width:min(100%,480px);background:var(--panel);border:1px solid #303030;border-radius:26px;padding:18px;box-shadow:0 18px 60px #0009}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.brand{font-size:17px;font-weight:900;letter-spacing:1.7px}.brand b{color:var(--red)}
+.tag{font-size:10px;color:#aaa;letter-spacing:1px;margin-top:3px}
+.iconbtn{border:1px solid #383838;background:#202020;color:#fff;border-radius:12px;padding:9px 12px;font-size:12px}
+.screen{background:#080808;border:1px solid #333;border-radius:18px;padding:17px 15px;min-height:125px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:13px;overflow:hidden}
+#expression{font-size:17px;color:#aaa;text-align:right;min-height:26px;overflow-wrap:anywhere}
+#answer{font-size:clamp(30px,8vw,42px);font-weight:650;color:var(--red);text-align:right;overflow-wrap:anywhere;margin-top:8px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.toolbar button{height:38px;font-size:12px}
+button{border:0;border-radius:13px;background:var(--key);color:#fff;font-size:17px;font-weight:600;min-height:52px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.35);transform:scale(.97)}
+.active{background:var(--red)!important;color:white!important}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fn{background:#302024;color:#ff7181}.op{background:#3a2026;color:#ff7181}.danger{background:#61202b}.equal{background:var(--red);color:white}
+.history{border-top:1px solid #333;margin-top:15px;padding-top:12px;display:none;max-height:170px;overflow:auto}
+.history h3{font-size:11px;color:#aaa;letter-spacing:1.2px;margin:0 0 9px}
+.history p{font-size:13px;color:#ddd;padding:8px 4px;border-bottom:1px solid #292929;margin:0;overflow-wrap:anywhere}
+footer{text-align:center;color:#666;font-size:10px;margin-top:13px}
+@media(max-height:720px){body{align-items:flex-start}.app{padding:13px}.screen{min-height:95px}.keys{gap:6px}button{min-height:46px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div><div class="brand">JAS <b>SCIENTIFIC</b></div><div class="tag">SMART CALCULATOR</div></div><button class="iconbtn" id="clearAll">CLEAR ALL</button></header>
+<section class="screen" aria-live="polite"><div id="expression">Ready</div><div id="answer">0</div></section>
+<div class="toolbar"><button id="deg" class="active">DEG</button><button id="rad">RAD</button><button id="historyToggle">HISTORY</button></div>
+<section class="keys">
+<button class="fn" data-v="sin(">sin</button><button class="fn" data-v="cos(">cos</button><button class="fn" data-v="tan(">tan</button><button class="danger" id="del">DEL</button>
+<button class="fn" data-v="asin(">sin⁻¹</button><button class="fn" data-v="acos(">cos⁻¹</button><button class="fn" data-v="atan(">tan⁻¹</button><button class="danger" id="clear">C</button>
+<button class="fn" data-v="sqrt(">√</button><button class="fn" data-v="log(">log</button><button class="fn" data-v="ln(">ln</button><button class="op" data-v="^">xʸ</button>
+<button class="fn" data-v="π">π</button><button class="fn" data-v="e">e</button><button class="fn" data-v="!">x!</button><button class="op" data-v="/">÷</button>
+<button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button class="op" data-v="*">×</button>
+<button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button class="op" data-v="-">−</button>
+<button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button class="op" data-v="+">+</button>
+<button data-v="(">(</button><button data-v="0">0</button><button data-v=".">.</button><button data-v=")">)</button>
+<button class="fn" data-v="abs(">|x|</button><button class="fn" data-v="%">%</button><button class="fn" data-v="^2">x²</button><button class="equal" id="equals">=</button>
+</section>
+<section class="history" id="history"><h3>RECENT CALCULATIONS</h3><div id="historyList">No calculations yet.</div></section>
+<footer>OFFLINE CALCULATOR · JAS</footer>
+</main>
+<script>
+(()=> {
+let input="",mode="DEG",items=[];
+const $=id=>document.getElementById(id), exp=$("expression"),ans=$("answer");
+function show(){exp.textContent=input||"Ready"}
+function add(v){input+=v;show()}
+function clear(){input="";show();ans.textContent="0"}
+function factorial(n){if(!Number.isInteger(n)||n<0||n>170)throw Error();let r=1;for(let i=2;i<=n;i++)r*=i;return r}
+function evaluate(s){
+ const re=/\s*(?:(\d+(?:\.\d*)?|\.\d+)|(sin|cos|tan|asin|acos|atan|sqrt|log|ln|abs)|([πe])|([()+\-*/^!%]))/gy;
+ let ts=[],pos=0;
+ while(pos<s.length){re.lastIndex=pos;let m=re.exec(s);if(!m)throw Error("Invalid input");ts.push(m[1]||m[2]||m[3]||m[4]);pos=re.lastIndex}
+ let i=0,peek=()=>ts[i],take=()=>ts[i++];
+ function atom(){
+  let t=take();if(t==null)throw Error("Incomplete");
+  if(t==="+")return unary();if(t==="-")return -unary();
+  if(t==="("){let x=addExpr();if(take()!==")")throw Error("Bracket");return x}
+  if(["sin","cos","tan","asin","acos","atan","sqrt","log","ln","abs"].includes(t)){
+   if(take()!=="(")throw Error("Bracket");let x=addExpr();if(take()!==")")throw Error("Bracket");
+   let a=mode==="DEG"?x*Math.PI/180:x, k=mode==="DEG"?180/Math.PI:1;
+   return ({sin:()=>Math.sin(a),cos:()=>Math.cos(a),tan:()=>Math.tan(a),asin:()=>Math.asin(x)*k,acos:()=>Math.acos(x)*k,atan:()=>Math.atan(x)*k,sqrt:()=>Math.sqrt(x),log:()=>Math.log10(x),ln:()=>Math.log(x),abs:()=>Math.abs(x)})[t]();
+  }
+  if(t==="π")return Math.PI;if(t==="e")return Math.E;
+  if(/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(t))return Number(t);
+  throw Error("Invalid");
+ }
+ function post(){let x=atom();while(peek()==="!"||peek()==="%"){let op=take();x=op==="!"?factorial(x):x/100}return x}
+ function power(){let x=post();if(peek()==="^"){take();x=Math.pow(x,unary())}return x}
+ function unary(){return power()}
+ function mul(){let x=unary();while(peek()==="*"||peek()==="/"){let o=take(),y=unary();x=o==="*"?x*y:x/y}return x}
+ function addExpr(){let x=mul();while(peek()==="+"||peek()==="-"){let o=take(),y=mul();x=o==="+"?x+y:x-y}return x}
+ let v=addExpr();if(i!==ts.length||!Number.isFinite(v))throw Error("Math error");return v
+}
+function calc(){if(!input)return;try{let n=evaluate(input),v=Number(n.toPrecision(12)).toString();ans.textContent=v;items.unshift(input+" = "+v);items=items.slice(0,30);renderHistory()}catch(e){ans.textContent="Error"}}
+function renderHistory(){let list=$("historyList");list.replaceChildren();if(!items.length){list.textContent="No calculations yet.";return}items.forEach(line=>{let p=document.createElement("p");p.textContent=line;p.onclick=()=>{input=line.split(" = ")[0];show();calc()};list.append(p)})}
+document.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>add(b.dataset.v)));
+$("clearAll").onclick=clear;$("clear").onclick=clear;$("del").onclick=()=>{input=input.slice(0,-1);show()};$("equals").onclick=calc;
+$("deg").onclick=()=>{mode="DEG";$("deg").classList.add("active");$("rad").classList.remove("active")};
+$("rad").onclick=()=>{mode="RAD";$("rad").classList.add("active");$("deg").classList.remove("active")};
+$("historyToggle").onclick=()=>{let h=$("history");h.style.display=h.style.display==="block"?"none":"block"};
+document.addEventListener("keydown",e=>{if(/^[0-9.+\-*/^()%!]$/.test(e.key))add(e.key);else if(e.key==="Enter")calc();else if(e.key==="Backspace"){input=input.slice(0,-1);show()}else if(e.key==="Escape")clear()});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090d">
+<title>Cube Algorithms Free</title>
+<style>
+:root{--bg:#09090d;--panel:#14141c;--panel2:#1c1c27;--text:#f5f5f7;--muted:#a5a5b4;--red:#ff304f;--line:#2b2b38;--green:#63e6a5}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#32101a 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:26px 18px 18px;max-width:1100px;margin:auto} .brand{color:var(--red);font-size:12px;font-weight:900;letter-spacing:3px}
+h1{font-size:clamp(30px,7vw,48px);line-height:1.05;margin:8px 0}.sub{color:var(--muted);margin:0}
+main{max-width:1100px;margin:auto;padding:0 18px 40px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+input,select,button{font:inherit;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);color:var(--text)}
+input{flex:1;min-width:190px}select{min-width:145px}
+button{cursor:pointer;font-weight:750}button.primary{background:var(--red);border-color:var(--red);color:white}
+button:active{transform:scale(.98)}
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 14px}
+.tab{white-space:nowrap;background:var(--panel2)}.tab.active{background:var(--red);border-color:var(--red)}
+.info{background:#171720;border:1px solid var(--line);padding:13px 15px;border-radius:14px;color:var(--muted);margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:linear-gradient(145deg,var(--panel),#101016);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.cardtop{display:flex;justify-content:space-between;gap:8px;align-items:center}
+h2{font-size:17px;margin:0}.tag{font-size:11px;color:#ff8b9d;background:#3a1720;padding:4px 8px;border-radius:20px}
+.alg{font:700 19px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.3px;overflow-wrap:anywhere;margin:15px 0 7px}
+.desc{color:var(--muted);font-size:13px;min-height:38px}
+.actions{display:flex;gap:8px;margin-top:13px}.actions button{flex:1;padding:9px}
+.star{width:42px;flex:0 0 42px;color:#ffd166}
+.empty{text-align:center;color:var(--muted);padding:35px}
+footer{max-width:1100px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:12px}
+.light{--bg:#f4f4f7;--panel:#fff;--panel2:#eeeef3;--text:#171720;--muted:#626273;--line:#d8d8e2;background:var(--bg);color:var(--text)}
+.light .info{background:#fff}
+@media(max-width:520px){header{padding-top:20px}.toolbar>*{width:100%}.toolbar input{flex:1}.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="brand">JASNXX • FREE TRAINING LIBRARY</div><h1>Cube Algorithms</h1><p class="sub">Learn, search, save and practice your 3×3 algorithms — completely free.</p></header>
+<main>
+<div class="toolbar"><input id="search" placeholder="Search algorithm, move or case…" aria-label="Search algorithms"><select id="sort"><option value="all">All algorithms</option><option value="saved">My favorites</option></select><button id="theme">☀ / Dark</button></div>
+<nav class="tabs" id="tabs"></nav>
+<div class="info"><b>Notation:</b> R = right, L = left, U = up, D = down, F = front, B = back. An apostrophe (') means counter-clockwise; 2 means turn twice. Keep the cube facing the same way unless the step says otherwise.</div>
+<div id="results" class="grid"></div>
+</main><footer>Free personal learning tool. Algorithms are practice references; rotate the cube as needed to match each case.</footer>
+<script>
+const data=[
+{cat:"Beginner",name:"Right-hand trigger",alg:"R U R' U'",desc:"A basic trigger used in many beginner and CFOP cases."},
+{cat:"Beginner",name:"Left-hand trigger",alg:"L' U' L U",desc:"Mirror of the right-hand trigger."},
+{cat:"Beginner",name:"White corner insert (right)",alg:"R U R' U'",desc:"Repeat as needed to place a white corner when aligned above its slot."},
+{cat:"Beginner",name:"White corner insert (left)",alg:"L' U' L U",desc:"Use the mirrored trigger for a left-side insertion."},
+{cat:"Beginner",name:"Middle layer — right",alg:"U R U' R' U' F' U F",desc:"Moves a top-layer edge into the middle slot on the right."},
+{cat:"Beginner",name:"Middle layer — left",alg:"U' L' U L U F U' F'",desc:"Moves a top-layer edge into the middle slot on the left."},
+{cat:"Beginner",name:"Yellow cross",alg:"F R U R' U' F'",desc:"Use for the yellow cross; apply again depending on the starting pattern."},
+{cat:"Beginner",name:"Orient yellow corners",alg:"R U R' U R U2 R'",desc:"A beginner-friendly corner orientation sequence; check the case before applying."},
+{cat:"Beginner",name:"Permute yellow corners",alg:"U R U' L' U R' U' L",desc:"Cycles last-layer corners; use U turns to line up the case."},
+{cat:"Beginner",name:"Permute yellow edges",alg:"F2 U L R' F2 L' R U F2",desc:"A basic last-layer edge cycle. Match the case and keep the front face fixed."},
+{cat:"F2L",name:"F2L — basic right insert",alg:"U R U' R'",desc:"A short insertion trigger for a paired corner-edge slot."},
+{cat:"F2L",name:"F2L — basic left insert",alg:"U' L' U L",desc:"A short mirrored insertion trigger."},
+{cat:"F2L",name:"Separate a pair",alg:"R U R' U' U' F' U F",desc:"A learning sequence for separating and reconnecting a pair; inspect the cube between steps."},
+{cat:"OLL",name:"Sune",alg:"R U R' U R U2 R'",desc:"Common OLL case that orients a set of last-layer corners."},
+{cat:"OLL",name:"Anti-Sune",alg:"R U2 R' U' R U' R'",desc:"The mirrored Sune family case."},
+{cat:"OLL",name:"Line to yellow cross",alg:"F R U R' U' F'",desc:"Use when the yellow edges form a line; hold the line horizontally."},
+{cat:"PLL",name:"T-perm",alg:"R U R' U' R' F R2 U' R' U' R U R' F'",desc:"Common PLL used to swap two corners and two edges."},
+{cat:"PLL",name:"Ua-perm",alg:"R U' R U R U R U' R' U' R2",desc:"Cycles three last-layer edges in one direction."},
+{cat:"PLL",name:"Ub-perm",alg:"R2 U R U R' U' R' U' R' U R'",desc:"Cycles three last-layer edges in the opposite direction."},
+{cat:"PLL",name:"H-perm",alg:"M2 U M2 U2 M2 U M2",desc:"Swaps opposite pairs of last-layer edges. M is the middle slice."}
+];
+const cats=["All","Beginner","F2L","OLL","PLL"];
+let active="All",saved=JSON.parse(localStorage.getItem("cube-free-saved")||"[]");
+const $=id=>document.getElementById(id);
+function renderTabs(){$("tabs").innerHTML=cats.map(c=>`<button class="tab ${active===c?"active":""}" data-cat="${c}">${c}</button>`).join("");document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{active=b.dataset.cat;renderTabs();render()})}
+function render(){
+ const q=$("search").value.toLowerCase(),favOnly=$("sort").value==="saved";
+ const list=data.filter(x=>(active==="All"||x.cat===active)&&(!favOnly||saved.includes(x.name))&&(x.name+" "+x.alg+" "+x.desc+" "+x.cat).toLowerCase().includes(q));
+ $("results").innerHTML=list.length?list.map(x=>`<article class="card"><div class="cardtop"><h2>${x.name}</h2><span class="tag">${x.cat}</span></div><div class="alg">${x.alg}</div><div class="desc">${x.desc}</div><div class="actions"><button class="primary copy" data-alg="${x.alg}">Copy algorithm</button><button class="star" aria-label="Favorite" data-name="${x.name}">${saved.includes(x.name)?"★":"☆"}</button></div></article>`).join(""):`<div class="empty">No algorithms found. Try another search or category.</div>`;
+ document.querySelectorAll(".copy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.alg);b.textContent="Copied!";setTimeout(()=>b.textContent="Copy algorithm",1200)}catch(e){b.textContent="Select and copy";}});
+ document.querySelectorAll(".star").forEach(b=>b.onclick=()=>{saved=saved.includes(b.dataset.name)?saved.filter(n=>n!==b.dataset.name):[...saved,b.dataset.name];localStorage.setItem("cube-free-saved",JSON.stringify(saved));render()});
+}
+$("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("theme").onclick=()=>document.body.classList.toggle("light");
+renderTabs();render();
+</script></body></html>

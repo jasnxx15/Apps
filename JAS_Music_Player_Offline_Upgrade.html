@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#a40020">
+<title>JAS Music Player</title>
+<style>
+:root{--bg:#09090d;--panel:#15151d;--panel2:#20202a;--red:#d10b35;--red2:#ff3159;--muted:#a6a6b3;--text:#f7f7fb;--line:#30303b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#29101a 0,#09090d 42%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+header{padding:22px 18px 14px;max-width:1100px;margin:auto}h1{margin:0;font-size:clamp(26px,5vw,38px);letter-spacing:1px}h1 span{color:var(--red2)}.sub{color:var(--muted);margin:5px 0 0;font-size:13px}
+main{max-width:1100px;margin:auto;padding:8px 16px 120px;display:grid;grid-template-columns:280px 1fr;gap:16px}
+.panel{background:rgba(21,21,29,.94);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 35px #0005}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:18px 0 8px;color:#ffdce4}
+button,.fileButton{border:0;border-radius:12px;padding:11px 13px;background:var(--red);color:white;font-weight:700;cursor:pointer;font-size:13px}button:hover,.fileButton:hover{background:var(--red2)}button.secondary{background:var(--panel2);border:1px solid var(--line)}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=search],input[type=text]{width:100%;padding:12px 13px;border-radius:12px;background:#0c0c12;color:white;border:1px solid var(--line);outline:none}input:focus{border-color:var(--red2)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.fileButton{display:block;text-align:center}.fileButton input{display:none}
+.playlists{display:grid;gap:7px}.playlist{width:100%;text-align:left;background:transparent;border:1px solid transparent;color:#eee;padding:10px;border-radius:10px}.playlist.active,.playlist:hover{background:#32121d;border-color:#6e1c31}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.stat{font-size:12px;color:var(--muted);margin-top:12px}
+.tracklist{display:grid;gap:7px;margin-top:12px}.track{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#101017;border:1px solid transparent}.track.current{border-color:var(--red);background:#28121b}.cover{height:40px;width:40px;border-radius:10px;background:linear-gradient(135deg,#5b0a20,#e22a52);display:grid;place-items:center;font-weight:900}.trackname{font-weight:650;font-size:14px;overflow-wrap:anywhere}.artist{font-size:12px;color:var(--muted);margin-top:2px}.track button{padding:8px 10px}
+.tag{font-size:10px;color:#ffb5c4;border:1px solid #682338;border-radius:20px;padding:3px 7px}
+.empty{padding:28px 12px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;line-height:1.6}
+.player{position:fixed;bottom:0;left:0;right:0;background:#101016f5;backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));z-index:4}.playerInner{max-width:1068px;margin:auto;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}.now{min-width:0}.now strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now span{font-size:11px;color:var(--muted)}.controls{display:flex;gap:8px;align-items:center}.controls button{border-radius:50%;width:42px;height:42px;padding:0;font-size:16px}.controls .mainplay{width:48px;height:48px;font-size:19px}.progress{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--muted)}input[type=range]{accent-color:var(--red2);width:100%}
+.notice{background:#211820;border:1px solid #633044;color:#f3cbd5;border-radius:12px;padding:11px;font-size:12px;line-height:1.5;margin-top:12px}
+.catalogGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.catalogItem{background:#101017;border:1px solid var(--line);padding:10px;border-radius:12px}.catalogItem b{font-size:12px;display:block}.catalogItem a{font-size:11px;color:#ff9db2}
+@media(max-width:760px){main{grid-template-columns:1fr}.playerInner{grid-template-columns:1fr auto}.progress{grid-column:1/-1;grid-row:2}.now{grid-column:1}.controls{grid-column:2;grid-row:1}.catalogGrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>JAS <span>MUSIC PLAYER</span></h1><p class="sub">Your OPM collection • Offline playback • Crimson edition</p></header>
+<main>
+<aside class="panel">
+<h2>Your music</h2>
+<label class="fileButton">＋ Add music from phone<input id="files" type="file" accept="audio/*" multiple></label>
+<p class="small">Choose audio files stored on your device. Once added, they play offline in this open app session.</p>
+<div class="notice"><b>Offline note:</b> For privacy and browser security, this version reads music you select. It does not download songs from streaming sites or include copyrighted recordings.</div>
+<h3>OPM playlists</h3><div class="playlists" id="playlists"></div>
+<div class="stat" id="stats">0 songs in your library</div>
+<div class="row" style="margin-top:12px"><button class="secondary" id="sortBtn">Sort A–Z</button><button class="secondary" id="clearBtn">Clear library</button></div>
+</aside>
+<section class="panel">
+<div class="row"><div><h2 id="listTitle">All songs</h2><div class="small" id="listHint">Your selected offline tracks</div></div><span class="tag">OFFLINE PLAYER</span></div>
+<input id="search" type="search" placeholder="Search songs, artists, or filenames…" style="margin-top:12px">
+<div class="tracklist" id="tracklist"><div class="empty">Your music library is waiting.<br>Tap <b>Add music from phone</b> to import audio files.</div></div>
+<h3>OPM starter guide</h3>
+<p class="small">These are playlist ideas, not included audio files. Use the official artist or label pages to find licensed releases, then add audio files you are permitted to store and play offline.</p>
+<div class="catalogGrid" id="catalog"></div>
+</section>
+</main>
+<div class="player">
+<div class="playerInner">
+<div class="now"><strong id="nowTitle">Nothing playing</strong><span id="nowArtist">Add songs to get started</span></div>
+<div class="controls"><button class="secondary" id="prev" aria-label="Previous">|◀</button><button class="mainplay" id="play" aria-label="Play">▶</button><button class="secondary" id="next" aria-label="Next">▶|</button></div>
+<div class="progress"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="duration">0:00</span></div>
+</div>
+</div>
+<audio id="audio" preload="metadata"></audio>
+<script>
+const $=id=>document.getElementById(id);
+let tracks=[], current=-1, activePlaylist='All songs', sortAZ=false;
+const DB_NAME='jasMusicOfflineDB', STORE='tracks';
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function saveTrack(t){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({id:t.id,name:t.name,artist:t.artist,blob:t.blob,favorite:t.favorite});tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
+async function loadSavedTracks(){try{const db=await openDB();const saved=await new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});db.close();tracks=saved.map(x=>({...x,file:{name:x.name+' - '+x.artist},url:URL.createObjectURL(x.blob)}));$('stats').textContent=tracks.length+' songs saved offline';renderTracks();}catch(err){console.warn('Offline storage unavailable',err);$('stats').textContent='Local storage unavailable in this browser';}}
+const playlists=[
+ {name:'All songs',match:()=>true},
+ {name:'OPM Classics',keys:['classic','jukebox','kundiman','freestyle','apo hiking society','hotdog','vst']},
+ {name:'Modern OPM',keys:['opm','ben&ben','ben and ben','moira','juan karlos','zack tabudlo','adIE','adie','bini','sb19']},
+ {name:'Hugot & Love',keys:['love','hugot','mahal','pag-ibig','sana','ikaw','tayo','puso']},
+ {name:'Acoustic & Chill',keys:['acoustic','chill','unplugged','piano','guitar']},
+ {name:'Pinoy Rap',keys:['rap','hiphop','hip-hop','flow g','gloc-9','shanti','skusta','hev abi']},
+ {name:'Bands & Alternative',keys:['band','eraserheads','rivermaya','parokya','silent sanctuary','itchyworms','sponge cola','hale']},
+ {name:'My Favorites',match:t=>t.favorite}
+];
+function matchPlaylist(t,p){if(p.match)return p.match(t);let s=(t.name+' '+t.artist).toLowerCase();return p.keys.some(k=>s.includes(k));}
+function renderPlaylists(){ $('playlists').innerHTML='';playlists.forEach(p=>{let b=document.createElement('button');b.className='playlist'+(activePlaylist===p.name?' active':'');b.textContent=p.name;b.onclick=()=>{activePlaylist=p.name;renderPlaylists();renderTracks();};$('playlists').append(b);});}
+function visibleTracks(){let p=playlists.find(x=>x.name===activePlaylist)||playlists[0],q=$('search').value.toLowerCase().trim();let arr=tracks.filter(t=>matchPlaylist(t,p)&&(`${t.name} ${t.artist} ${t.file.name}`).toLowerCase().includes(q));if(sortAZ)arr.sort((a,b)=>a.name.localeCompare(b.name));return arr;}
+function renderTracks(){let arr=visibleTracks();$('listTitle').textContent=activePlaylist;$('listHint').textContent=`${arr.length} track${arr.length===1?'':'s'} shown`;let box=$('tracklist');box.innerHTML='';if(!arr.length){box.innerHTML='<div class="empty">No matching tracks yet.<br>Add music from your phone, or try another playlist/search.</div>';return;}arr.forEach(t=>{let i=tracks.indexOf(t),el=document.createElement('div');el.className='track'+(i===current?' current':'');let cover=document.createElement('div');cover.className='cover';cover.textContent='J';let info=document.createElement('div');let name=document.createElement('div');name.className='trackname';name.textContent=t.name;let artist=document.createElement('div');artist.className='artist';artist.textContent=t.artist;info.append(name,artist);let actions=document.createElement('div');actions.className='row';let fav=document.createElement('button');fav.className='secondary';fav.textContent=t.favorite?'♥':'♡';fav.title='Favorite';fav.onclick=async()=>{t.favorite=!t.favorite;await saveTrack(t);renderTracks();renderPlaylists();};let play=document.createElement('button');play.textContent=i===current&&!$('audio').paused?'Ⅱ':'▶';play.onclick=()=>playTrack(i);actions.append(fav,play);el.append(cover,info,actions);box.append(el);});}
+function parseMeta(file){let base=file.name.replace(/\.[^.]+$/,'');let parts=base.split(' - ');return {name:(parts.length>1?parts.slice(1).join(' - '):base),artist:parts.length>1?parts[0]:'Unknown artist'};}
+$('files').addEventListener('change',async e=>{const chosen=[...e.target.files];for(const file of chosen){if(!file.type.startsWith('audio/'))continue;let meta=parseMeta(file);let t={...meta,id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),blob:file,file,url:URL.createObjectURL(file),favorite:false};tracks.push(t);try{await saveTrack(t);}catch(err){console.warn(err);}}e.target.value='';$('stats').textContent=tracks.length+' songs saved offline';renderTracks();});
+function playTrack(i){if(i<0||i>=tracks.length)return;current=i;$('audio').src=tracks[i].url;$('audio').play().catch(()=>{});updatePlayer();renderTracks();}
+function updatePlayer(){let t=tracks[current];$('nowTitle').textContent=t?t.name:'Nothing playing';$('nowArtist').textContent=t?t.artist:'Add songs to get started';$('play').textContent=t&&!$('audio').paused?'Ⅱ':'▶';}
+$('play').onclick=()=>{if(current<0){if(tracks.length)playTrack(0);return;}if($('audio').paused)$('audio').play();else $('audio').pause();updatePlayer();};
+$('prev').onclick=()=>{if(tracks.length)playTrack((current-1+tracks.length)%tracks.length);};
+$('next').onclick=()=>{if(tracks.length)playTrack((current+1)%tracks.length);};
+$('audio').addEventListener('play',updatePlayer);$('audio').addEventListener('pause',updatePlayer);$('audio').addEventListener('ended',()=>{if(tracks.length)playTrack((current+1)%tracks.length);});
+function fmt(s){if(!Number.isFinite(s))return'0:00';return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');}
+$('audio').addEventListener('timeupdate',()=>{let a=$('audio');$('elapsed').textContent=fmt(a.currentTime);$('duration').textContent=fmt(a.duration);$('seek').value=a.duration?Math.round(a.currentTime/a.duration*1000):0;});
+$('seek').oninput=()=>{let a=$('audio');if(a.duration)a.currentTime=(+$('seek').value/1000)*a.duration;};
+$('search').oninput=renderTracks;
+$('sortBtn').onclick=()=>{sortAZ=!sortAZ;$('sortBtn').textContent=sortAZ?'Original order':'Sort A–Z';renderTracks();};
+$('clearBtn').onclick=async()=>{if(!confirm('Delete all imported tracks saved in this app?'))return;$('audio').pause();$('audio').removeAttribute('src');tracks.forEach(t=>URL.revokeObjectURL(t.url));tracks=[];current=-1;try{const db=await openDB();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(err){console.warn(err);}$('stats').textContent='0 songs saved offline';updatePlayer();renderTracks();};
+const guide=[
+ ['OPM Classics','Eraserheads • APO Hiking Society • Hotdog','https://www.youtube.com/results?search_query=OPM+classics+official'],
+ ['Modern OPM','Ben&Ben • Moira Dela Torre • Zack Tabudlo','https://www.youtube.com/results?search_query=modern+OPM+official+music'],
+ ['Hugot & Love','Official OPM love-song releases','https://www.youtube.com/results?search_query=OPM+love+songs+official'],
+ ['Acoustic OPM','Acoustic sessions and unplugged releases','https://www.youtube.com/results?search_query=OPM+acoustic+official'],
+ ['Pinoy Rap','Gloc-9 • Flow G • Filipino hip-hop','https://www.youtube.com/results?search_query=Filipino+rap+official+music'],
+ ['Bands & Alternative','Rivermaya • Parokya ni Edgar • Sponge Cola','https://www.youtube.com/results?search_query=Filipino+bands+official+music'],
+ ['OPM Female Voices','OPM releases by Filipino women artists','https://www.youtube.com/results?search_query=OPM+female+singers+official'],
+ ['New OPM Releases','Find recent releases from official channels','https://www.youtube.com/results?search_query=new+OPM+official+music']
+];
+guide.forEach(([title,desc,url])=>{let d=document.createElement('div');d.className='catalogItem';let b=document.createElement('b');b.textContent=title;let p=document.createElement('div');p.className='small';p.textContent=desc;let a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Find official releases ↗';d.append(b,p,a);$('catalog').append(d);});
+renderPlaylists();renderTracks();loadSavedTracks();
+</script>
+</body>
+</html>
